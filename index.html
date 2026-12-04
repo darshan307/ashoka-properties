@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="gu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ff4b6e">
+<title>Ashoka Properties Agent</title>
+<style>
+:root{
+  --pink:#ff4b6e; --orange:#ff8a4b; --green:#1fc98a;
+  --ink:#1d1d27; --ink2:var(--ink2); --muted:#6f7280; --bg:#f4f5f8; --card:#fff;
+  --soft:var(--soft); --line:var(--line); --tint:var(--tint); --glass:var(--glass);
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --ink:#f1f2f7; --ink2:#d4d6e0; --muted:#9a9eb0; --bg:#14151c; --card:#1f212b;
+  --soft:#2a2d3a; --line:#34374a; --tint:#3a2230; --glass:rgba(20,21,28,.7); color-scheme:dark}}
+:root[data-theme="dark"]{
+  --ink:#f1f2f7; --ink2:#d4d6e0; --muted:#9a9eb0; --bg:#14151c; --card:#1f212b;
+  --soft:#2a2d3a; --line:#34374a; --tint:#3a2230; --glass:rgba(20,21,28,.7); color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Gujarati",sans-serif;color:var(--ink);overscroll-behavior:none}
+#app{max-width:480px;margin:0 auto;height:100%;display:flex;flex-direction:column;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header{padding:12px 0 6px}
+.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.brand{font-weight:800;font-size:17px;min-width:0;background:linear-gradient(90deg,var(--pink),var(--orange));-webkit-background-clip:text;background-clip:text;color:transparent}
+.saved-btn{border:0;background:var(--card);border-radius:20px;padding:8px 14px;font-weight:600;box-shadow:0 1px 4px rgba(0,0,0,.08);font-size:14px}
+.searchrow{display:flex;gap:8px}
+.search{flex:1;display:flex;align-items:center;background:var(--card);border-radius:14px;padding:0 12px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.search input{flex:1;border:0;outline:0;padding:12px 6px;font-size:15px;background:transparent;min-width:0}
+.filter-btn{position:relative;border:0;background:var(--card);border-radius:14px;width:48px;font-size:20px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.badge{position:absolute;top:-4px;right:-4px;background:var(--pink);color:#fff;border-radius:10px;font-size:11px;min-width:18px;height:18px;line-height:18px;font-weight:700}
+.quick{display:flex;gap:8px;margin-top:8px}
+.quick button{flex:1;border:0;padding:9px;border-radius:12px;background:var(--card);font-weight:600;font-size:14px;color:var(--muted);box-shadow:0 1px 3px rgba(0,0,0,.05)}
+.quick button.on{background:linear-gradient(90deg,var(--pink),var(--orange));color:#fff}
+.count{font-size:12px;color:var(--muted);margin:6px 2px 0}
+#deck{position:relative;flex:1;margin:8px 0;min-height:0}
+.card{position:absolute;inset:0;background:var(--card);border-radius:22px;box-shadow:0 8px 28px rgba(20,20,40,.18);overflow:hidden;touch-action:pan-y;user-select:none;-webkit-user-select:none;display:flex;flex-direction:column;will-change:transform}
+.card.back1{transform:scale(.96) translateY(14px)}
+.card.back2{transform:scale(.92) translateY(28px)}
+.photo{flex:1;min-height:0;background-size:cover;background-position:center;position:relative}
+.photo::after{content:"";position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.65),rgba(0,0,0,0) 55%)}
+.tags{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;z-index:2}
+.tag{padding:6px 12px;border-radius:14px;font-size:13px;font-weight:700;color:#fff;backdrop-filter:blur(6px);background:rgba(0,0,0,.45)}
+.tag.rent{background:rgba(31,201,138,.9)} .tag.sale{background:rgba(255,75,110,.92)}
+.overlay{position:absolute;left:14px;right:14px;bottom:12px;color:#fff;z-index:2;pointer-events:none}
+.overlay h2{margin:0;font-size:24px;line-height:1.15;text-shadow:0 1px 6px rgba(0,0,0,.4)}
+.overlay .price{font-size:22px;font-weight:800;margin-top:4px}
+.overlay .price small{font-size:13px;font-weight:600;opacity:.9}
+.info{padding:12px 16px 14px;font-size:14px;color:var(--ink2)}
+.info .row{display:flex;gap:8px;margin:3px 0;align-items:flex-start}
+.info .ic{width:18px;flex:none}
+.type{display:inline-block;background:var(--card)1f4;color:var(--pink);font-weight:700;border-radius:10px;padding:3px 10px;font-size:13px;margin-bottom:4px}
+.stamp{position:absolute;top:60px;z-index:5;font-size:30px;font-weight:900;border:4px solid;border-radius:10px;padding:2px 12px;opacity:0;transform:rotate(-14deg);letter-spacing:1px;background:var(--glass)}
+.stamp.save{left:18px;color:var(--green);border-color:var(--green)}
+.stamp.skip{right:18px;color:var(--pink);border-color:var(--pink);transform:rotate(14deg)}
+.actions{display:flex;justify-content:center;gap:18px;padding:6px 0 12px}
+.round{border:0;border-radius:50%;background:var(--card);box-shadow:0 4px 14px rgba(0,0,0,.14);width:60px;height:60px;font-size:26px}
+.round.sm{width:50px;height:50px;font-size:22px;align-self:center}
+.empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:var(--muted);padding:30px;gap:10px}
+.empty b{font-size:20px;color:var(--ink)}
+.btn{border:0;border-radius:14px;padding:12px 20px;font-weight:700;font-size:15px;background:linear-gradient(90deg,var(--pink),var(--orange));color:#fff}
+.btn.ghost{background:var(--soft);color:var(--ink)}
+/* sheets */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;z-index:20}
+.scrim.show{display:block}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-width:480px;margin:0 auto;background:var(--card);border-radius:22px 22px 0 0;z-index:21;max-height:88dvh;overflow:auto;padding:16px 16px calc(16px + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .25s}
+.sheet.show{transform:none}
+.sheet h3{margin:4px 0 10px;font-size:18px;display:flex;justify-content:space-between;align-items:center}
+.sheet h4{margin:16px 0 8px;font-size:14px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1.5px solid var(--line);background:var(--card);border-radius:20px;padding:8px 14px;font-size:14px;font-weight:600;color:var(--ink2)}
+.chip.on{background:linear-gradient(90deg,var(--pink),var(--orange));border-color:transparent;color:#fff}
+.prow{display:flex;gap:10px}
+.prow input,.sheet input[type=email]{flex:1;min-width:0;border:1.5px solid var(--line);border-radius:12px;padding:12px;font-size:15px;width:100%}
+.footbtns{display:flex;gap:10px;margin-top:18px}
+.footbtns .btn{flex:1}
+.x{border:0;background:var(--soft);border-radius:50%;width:32px;height:32px;font-size:16px}
+.saveditem{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.saveditem .th{width:56px;height:56px;border-radius:12px;background-size:cover;background-position:center;flex:none}
+.saveditem .t{flex:1;min-width:0}
+.saveditem .t b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.saveditem .t span{font-size:13px;color:var(--muted)}
+.note{font-size:13px;color:var(--muted);margin:8px 0}
+input{color:var(--ink);font-family:inherit}
+.sheet input{background:var(--card);color:var(--ink)}
+a.btn{text-decoration:none;text-align:center;display:block}
+.lbrand{font-size:32px;font-weight:800;line-height:1.1;background:linear-gradient(90deg,var(--pink),var(--orange));-webkit-background-clip:text;background-clip:text;color:transparent}
+#login{max-width:480px;margin:0 auto;height:100%;display:flex;flex-direction:column;justify-content:center;gap:10px;padding-left:max(24px,env(safe-area-inset-left,0px));padding-right:max(24px,env(safe-area-inset-right,0px))}
+.lcard{background:var(--card);border-radius:22px;padding:20px;box-shadow:0 8px 28px rgba(20,20,40,.14);display:flex;flex-direction:column;gap:10px;margin-top:8px}
+.lcard input{border:1.5px solid var(--line);border-radius:12px;padding:14px;font-size:16px;background:var(--card);color:var(--ink);width:100%}
+.lcard a{color:var(--pink);font-weight:600}
+[hidden]{display:none!important}
+#app{padding-bottom:env(safe-area-inset-bottom,0px)}
+</style>
+</head>
+<body>
+<div id="login" hidden>
+  <div style="font-size:52px">🏠</div>
+  <div class="lbrand">Ashoka Properties Agent</div>
+  <div class="note" style="margin:0">Flats jova mate email ane code thi login karo</div>
+  <form class="lcard" id="loginForm">
+    <input id="lEmail" type="email" placeholder="Email" autocomplete="email">
+    <input id="lCode" type="text" placeholder="Code" autocomplete="off" autocapitalize="characters">
+    <div id="lErr" class="note" style="color:var(--pink);margin:0;min-height:18px"></div>
+    <button class="btn" id="lBtn" type="submit">Login</button>
+    <p class="note" id="lContact" style="margin:0"></p>
+  </form>
+</div>
+<div id="app" hidden>
+  <header>
+    <div class="top">
+      <div class="brand">🏠 Ashoka Properties Agent</div>
+      <div style="display:flex;gap:6px"><button class="saved-btn" id="savedBtn">❤ <span id="savedCount">0</span></button><button class="saved-btn" id="logoutBtn">Logout</button></div>
+    </div>
+    <div class="searchrow">
+      <div class="search"><span>🔍</span><input id="q" type="search" placeholder="Name, address ke area search karo"></div>
+      <button class="filter-btn" id="filterBtn" aria-label="Filter">⚙️<span class="badge" id="fBadge" style="display:none">0</span></button>
+    </div>
+    <div class="quick" id="quick">
+      <button data-l="" class="on">Badhu</button>
+      <button data-l="rent">Rent</button>
+      <button data-l="sale">Sale</button>
+    </div>
+    <div class="count" id="count"></div>
+  </header>
+
+  <div id="deck"></div>
+
+  <div class="actions">
+    <button class="round" id="skipBtn" title="Skip">✖️</button>
+    <button class="round sm" id="videoBtn" title="Video">🎥</button>
+    <button class="round" id="saveBtn" title="Save">💚</button>
+  </div>
+</div>
+
+<div class="scrim" id="scrim"></div>
+
+<!-- Filter sheet -->
+<div class="sheet" id="filterSheet">
+  <h3>Filter <button class="x" data-close>✕</button></h3>
+  <h4>Rent / Sale</h4>
+  <div class="chips" id="fListing">
+    <button class="chip" data-v="rent">Rent</button>
+    <button class="chip" data-v="sale">Sale</button>
+  </div>
+  <h4>Flat Type</h4>
+  <div class="chips" id="fType"></div>
+  <h4>Area (tap karine select karo)</h4>
+  <div class="chips" id="fArea"></div>
+  <h4>Price (₹)</h4>
+  <div class="prow">
+    <input id="pMin" type="number" inputmode="numeric" placeholder="Min price">
+    <input id="pMax" type="number" inputmode="numeric" placeholder="Max price">
+  </div>
+  <div class="footbtns">
+    <button class="btn ghost" id="fReset">Reset</button>
+    <button class="btn" id="fApply">Apply</button>
+  </div>
+</div>
+
+<!-- Saved sheet -->
+<div class="sheet" id="savedSheet">
+  <h3>❤ Saved Flats <button class="x" data-close>✕</button></h3>
+  <div id="savedList"></div>
+</div>
+
+<!-- Video sheet -->
+<div class="sheet" id="videoSheet">
+  <h3>🎥 Video <button class="x" data-close>✕</button></h3>
+  <div id="videoFlat" class="note"></div>
+  <div id="vPlayer"></div>
+</div>
+
+<script>
+/* ================== SETTINGS (aa badlo) ================== */
+const CONFIG = {
+  // Google Sheet > File > Share > Publish to web > CSV > link ahi paste karo
+  SHEET_CSV_URL: "",
+  // Jyare upar khali hoy tyare aa file vaparse (hosting ma index.html sathe upload karo)
+  LOCAL_CSV: "flats.csv",
+  // Video access list (Excel ni 2nd sheet "Video Access": Email, Code, Status)
+  // Google Sheet ma e tab ne pan CSV tarike publish kari link ahi paste karo
+  ACCESS_CSV_URL: "",
+  LOCAL_ACCESS: "access.csv",
+  // Broker ni mahiti (code mate sampark). Number country code sathe, + vagar
+  BROKER_NAME: "Ashoka Properties",
+  BROKER_PHONE: "919999999999"
+};
+/* ========================================================= */
+
+const TYPES = ["2BHK","3BHK","Penthouse","Bungalow on Land","Duplex on Flat"];
+const PHOTO="https://fastly.picsum.photos/id/421/200/300.jpg?hmac=uS2eM0G0F1Jupud0-BfxxJpQ3_kL8LFMxr6EHhop69o", VIDEO="https://lorem.video/720p";
+const SAMPLE = [
+ {name:"Shreeji Residency A-301",address:"Near Station Road, Navsari",area:"Station Road",price:3500000,type:"2BHK",listing:"Sale",photo:PHOTO,video:VIDEO,details:"1050 sq ft • 3rd floor • Lift"},
+ {name:"Sai Heights B-502",address:"Vijalpore Main Road, Navsari",area:"Vijalpore",price:12000,type:"2BHK",listing:"Rent",photo:PHOTO,video:VIDEO,details:"Semi furnished • Parking"},
+ {name:"Royal Palace Penthouse",address:"Dudhia Talav, Navsari",area:"Dudhia Talav",price:9500000,type:"Penthouse",listing:"Sale",photo:PHOTO,video:VIDEO,details:"3200 sq ft • Terrace garden"}
+];
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const norm = s => String(s||"").toLowerCase().replace(/[^a-z0-9]/g,"");
+
+let ALL=[], deck=[], idx=0;
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+let saved; try{saved=new Set(JSON.parse(store.get("savedFlats")||"[]"))}catch(e){saved=new Set()}
+const F = {q:"",listing:"",types:new Set(),areas:new Set(),min:null,max:null};
+let currentVideoFlat=null;
+
+/* ---------- CSV ---------- */
+function parseCSV(t){
+  const rows=[];let row=[],f="",q=false;
+  for(let i=0;i<t.length;i++){
+    const c=t[i];
+    if(q){ if(c=='"'){ if(t[i+1]=='"'){f+='"';i++} else q=false } else f+=c }
+    else if(c=='"') q=true;
+    else if(c==","){row.push(f);f=""}
+    else if(c=="\n"||c=="\r"){ if(c=="\r"&&t[i+1]=="\n")i++; row.push(f);f=""; if(row.some(x=>x.trim()!==""))rows.push(row); row=[] }
+    else f+=c;
+  }
+  row.push(f); if(row.some(x=>x.trim()!==""))rows.push(row);
+  return rows;
+}
+function rowsToFlats(rows){
+  const head=rows[0].map(norm);
+  const col=(...names)=>{for(const n of names){const i=head.indexOf(norm(n));if(i>-1)return i}return -1};
+  const c={name:col("Flat Name","Name"),address:col("Flat Address","Address"),area:col("Area"),price:col("Price","Flat Price"),
+    type:col("Type","Flat Type","Flat Detail"),listing:col("Listing","Rent or Sale","Rent/Sale"),
+    photo:col("Photo URL","Photo","Image"),thumb:col("Thumbnail URL","Thumbnail","Thumb"),video:col("Video URL","Video"),details:col("Details","Extra Details"),
+    status:col("Status","Active")};
+  const g=(r,k)=>c[k]>-1?(r[c[k]]||"").trim():"";
+  return rows.slice(1).map(r=>({
+    name:g(r,"name"),address:g(r,"address"),area:g(r,"area"),
+    price:parseFloat(g(r,"price").replace(/[^0-9.]/g,""))||0,
+    type:g(r,"type"),listing:/rent/i.test(g(r,"listing"))?"Rent":"Sale",
+    photo:g(r,"photo"),thumb:g(r,"thumb"),video:g(r,"video"),details:g(r,"details"),status:g(r,"status")
+  })).filter(f=>f.name && !/^(close|closed|no|hide|hidden|sold|rented|inactive)$/i.test(f.status));
+}
+async function loadData(){
+  const urls=[CONFIG.SHEET_CSV_URL,CONFIG.LOCAL_CSV].filter(Boolean);
+  for(const u of urls){
+    try{
+      const r=await fetch(u,{cache:"no-store"});
+      if(!r.ok)continue;
+      const rows=parseCSV(await r.text());
+      const flats=rowsToFlats(rows);
+      if(flats.length)return flats;
+    }catch(e){}
+  }
+  return SAMPLE;
+}
+
+/* ---------- helpers ---------- */
+function money(f){
+  const p=f.price; let s;
+  if(f.listing==="Rent") s="₹"+p.toLocaleString("en-IN");
+  else if(p>=1e7) s="₹"+(p/1e7).toFixed(2).replace(/\.?0+$/,"")+" Cr";
+  else if(p>=1e5) s="₹"+(p/1e5).toFixed(2).replace(/\.?0+$/,"")+" Lakh";
+  else s="₹"+p.toLocaleString("en-IN");
+  return f.listing==="Rent"?`${s}<small> /month</small>`:s;
+}
+function photoUrl(u){
+  if(!u)return "";
+  const m=u.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=)([\w-]+)/);
+  return m?`https://drive.google.com/thumbnail?id=${m[1]}&sz=w1000`:u;
+}
+const key=f=>f.name+"|"+f.address;
+const cssUrl=u=>`url('${String(u).replace(/'/g,"%27")}')`;
+function gradient(f){
+  let h=0;for(const ch of f.name)h=(h*31+ch.charCodeAt(0))%360;
+  return `linear-gradient(135deg,hsl(${h},70%,60%),hsl(${(h+50)%360},75%,50%))`;
+}
+
+/* ---------- filtering ---------- */
+function applyFilters(){
+  const q=F.q.toLowerCase().trim();
+  deck=ALL.filter(f=>{
+    if(q && !(`${f.name} ${f.address} ${f.area} ${f.type} ${f.listing}`.toLowerCase().includes(q)))return false;
+    if(F.listing && f.listing.toLowerCase()!==F.listing)return false;
+    if(F.types.size && ![...F.types].some(t=>norm(t)===norm(f.type)))return false;
+    if(F.areas.size && ![...F.areas].some(a=>norm(a)===norm(f.area)))return false;
+    if(F.min!=null && f.price<F.min)return false;
+    if(F.max!=null && f.price>F.max)return false;
+    return true;
+  });
+  idx=0; render(); updateBadge();
+}
+function updateBadge(){
+  let n=F.types.size+F.areas.size+(F.min!=null?1:0)+(F.max!=null?1:0);
+  const b=$("#fBadge"); b.style.display=n?"block":"none"; b.textContent=n;
+}
+
+/* ---------- render deck ---------- */
+function cardHTML(f){
+  const layers=[];
+  if(f.photo)layers.push(cssUrl(photoUrl(f.photo)));
+  if(f.thumb)layers.push(cssUrl(photoUrl(f.thumb)));
+  layers.push(gradient(f));
+  const bg=layers.join(",");
+  return `
+  <div class="stamp save">SAVE</div><div class="stamp skip">SKIP</div>
+  <div class="photo" style="background-image:${bg}">
+    <div class="tags"><span class="tag">${esc(f.type||"Flat")}</span><span class="tag ${f.listing==="Rent"?"rent":"sale"}">${f.listing==="Rent"?"For Rent":"For Sale"}</span></div>
+    <div class="overlay"><h2>${esc(f.name)}</h2><div class="price">${money(f)}</div></div>
+  </div>
+  <div class="info">
+    <div class="row"><span class="ic">📍</span><span>${esc(f.address)}</span></div>
+    <div class="row"><span class="ic">🧭</span><span><b>${esc(f.area)}</b></span></div>
+    ${f.details?`<div class="row"><span class="ic">ℹ️</span><span>${esc(f.details)}</span></div>`:""}
+  </div>`;
+}
+function render(){
+  const el=$("#deck"); el.innerHTML="";
+  $("#count").textContent=deck.length?`${Math.min(idx+1,deck.length)} / ${deck.length} flats`:"0 flats";
+  if(idx>=deck.length){
+    el.innerHTML=`<div class="empty"><div style="font-size:54px">🏘️</div><b>${deck.length?"Badha flats jovai gaya":"Koi flat malyo nahi"}</b>
+      <span>${deck.length?"Pachha jova mate restart karo":"Filter ke search badlo"}</span>
+      <button class="btn" id="restart">${deck.length?"Pachha Jovo":"Filter Reset"}</button></div>`;
+    $("#restart").onclick=()=>deck.length?(idx=0,render()):resetFilters();
+    return;
+  }
+  for(let i=Math.min(2,deck.length-idx-1);i>=0;i--){
+    const f=deck[idx+i];
+    const c=document.createElement("div");
+    c.className="card"+(i?` back${i}`:"");
+    c.innerHTML=cardHTML(f);
+    el.appendChild(c);
+    if(i===0)attachDrag(c);
+  }
+}
+
+/* ---------- swipe ---------- */
+function attachDrag(c){
+  let sx=0,sy=0,dx=0,drag=false;
+  const ss=c.querySelector(".stamp.save"),sk=c.querySelector(".stamp.skip");
+  c.addEventListener("pointerdown",e=>{drag=true;sx=e.clientX;sy=e.clientY;dx=0;c.style.transition="none";c.setPointerCapture(e.pointerId)});
+  c.addEventListener("pointermove",e=>{
+    if(!drag)return; dx=e.clientX-sx; const dy=(e.clientY-sy)*.3;
+    c.style.transform=`translate(${dx}px,${dy}px) rotate(${dx/18}deg)`;
+    ss.style.opacity=Math.min(Math.max(dx/100,0),1); sk.style.opacity=Math.min(Math.max(-dx/100,0),1);
+  });
+  const end=()=>{
+    if(!drag)return; drag=false;
+    if(dx>110)swipe("right"); else if(dx<-110)swipe("left");
+    else{c.style.transition="transform .2s";c.style.transform="";ss.style.opacity=sk.style.opacity=0}
+  };
+  c.addEventListener("pointerup",end); c.addEventListener("pointercancel",end);
+}
+function swipe(dir){
+  const c=$("#deck .card:not(.back1):not(.back2)"); if(!c||idx>=deck.length)return;
+  const f=deck[idx];
+  if(dir==="right"){saved.add(key(f));persist()}
+  c.style.transition="transform .3s, opacity .3s";
+  c.style.transform=`translate(${dir==="right"?500:-500}px,40px) rotate(${dir==="right"?25:-25}deg)`;
+  c.style.opacity=0;
+  setTimeout(()=>{idx++;render()},280);
+}
+function persist(){store.set("savedFlats",JSON.stringify([...saved]));$("#savedCount").textContent=saved.size}
+
+/* ---------- sheets ---------- */
+const scrim=$("#scrim");
+function openSheet(id){closeSheets();$(id).classList.add("show");scrim.classList.add("show")}
+function closeSheets(){document.querySelectorAll(".sheet").forEach(s=>s.classList.remove("show"));scrim.classList.remove("show");const vp=$("#vPlayer");if(vp)vp.innerHTML=""}
+scrim.onclick=closeSheets;
+document.querySelectorAll("[data-close]").forEach(b=>b.onclick=closeSheets);
+
+function buildFilterUI(){
+  const tw=$("#fType"); tw.innerHTML="";
+  TYPES.forEach(t=>{const b=document.createElement("button");b.className="chip"+(F.types.has(t)?" on":"");b.textContent=t;
+    b.onclick=()=>{F.types.has(t)?F.types.delete(t):F.types.add(t);b.classList.toggle("on")};tw.appendChild(b)});
+  const areas=[...new Set(ALL.map(f=>f.area).filter(Boolean))].sort((a,b)=>a.localeCompare(b));
+  const aw=$("#fArea"); aw.innerHTML="";
+  areas.forEach(a=>{const b=document.createElement("button");b.className="chip"+(F.areas.has(a)?" on":"");b.textContent=a;
+    b.onclick=()=>{F.areas.has(a)?F.areas.delete(a):F.areas.add(a);b.classList.toggle("on")};aw.appendChild(b)});
+  document.querySelectorAll("#fListing .chip").forEach(b=>{
+    b.classList.toggle("on",F.listing===b.dataset.v);
+    b.onclick=()=>{F.listing=F.listing===b.dataset.v?"":b.dataset.v;syncListing()};
+  });
+  $("#pMin").value=F.min??""; $("#pMax").value=F.max??"";
+}
+function syncListing(){
+  document.querySelectorAll("#fListing .chip").forEach(b=>b.classList.toggle("on",F.listing===b.dataset.v));
+  document.querySelectorAll("#quick button").forEach(b=>b.classList.toggle("on",b.dataset.l===F.listing));
+}
+function resetFilters(){
+  F.listing="";F.types.clear();F.areas.clear();F.min=F.max=null;F.q="";$("#q").value="";
+  buildFilterUI();syncListing();applyFilters();
+}
+$("#filterBtn").onclick=()=>{buildFilterUI();openSheet("#filterSheet")};
+$("#fApply").onclick=()=>{
+  const mn=$("#pMin").value,mx=$("#pMax").value;
+  F.min=mn===""?null:+mn; F.max=mx===""?null:+mx;
+  syncListing();closeSheets();applyFilters();
+};
+$("#fReset").onclick=()=>{resetFilters();closeSheets()};
+document.querySelectorAll("#quick button").forEach(b=>b.onclick=()=>{F.listing=b.dataset.l;syncListing();applyFilters()});
+let tm;$("#q").addEventListener("input",e=>{clearTimeout(tm);tm=setTimeout(()=>{F.q=e.target.value;applyFilters()},200)});
+
+/* saved list */
+$("#savedBtn").onclick=()=>{
+  const list=ALL.filter(f=>saved.has(key(f)));
+  const el=$("#savedList");
+  el.innerHTML=list.length?"":`<p class="note">Haju koi flat save nathi karyo. Card ne jamne swipe karo ❤</p>`;
+  list.forEach(f=>{
+    const d=document.createElement("div");d.className="saveditem";
+    d.innerHTML=`<div class="th" style="background-image:${(f.thumb||f.photo)?`${cssUrl(photoUrl(f.thumb||f.photo))},${gradient(f)}`:gradient(f)}"></div>
+      <div class="t"><b>${esc(f.name)}</b><span>${esc(f.area)} • ${esc(f.type)} • ${f.listing}</span></div>
+      <div style="font-weight:700;font-size:14px">${money(f).replace(/<small>.*<\/small>/,"")}</div>
+      <button class="x" title="Remove">✕</button>`;
+    d.querySelector(".x").onclick=()=>{saved.delete(key(f));persist();d.remove()};
+    el.appendChild(d);
+  });
+  openSheet("#savedSheet");
+};
+
+/* login (email + code Excel mathi check thay 6e) + video */
+let ACCESS=[];
+const STORE_KEY="videoCreds";
+const isHttp=u=>/^https?:\/\//i.test(u||"");
+const BLOCKED=/^(no|block|blocked|close|closed|expired|inactive)$/i;
+async function loadAccess(){
+  for(const u of [CONFIG.ACCESS_CSV_URL,CONFIG.LOCAL_ACCESS].filter(Boolean)){
+    try{
+      const r=await fetch(u,{cache:"no-store"});
+      if(!r.ok)continue;
+      const rows=parseCSV(await r.text()); if(!rows.length)continue;
+      const head=rows[0].map(norm), ie=head.indexOf("email"), ic=head.indexOf("code"), is=head.indexOf("status");
+      if(ie<0||ic<0)continue;
+      return rows.slice(1).map(r=>({email:(r[ie]||"").trim().toLowerCase(),code:(r[ic]||"").trim(),status:is>-1?(r[is]||"").trim():""})).filter(a=>a.email&&a.code);
+    }catch(e){}
+  }
+  return [];
+}
+function matchAccess(email,code){
+  email=email.trim().toLowerCase(); code=code.trim().toLowerCase();
+  return ACCESS.some(a=>a.email===email&&a.code.toLowerCase()===code&&!BLOCKED.test(a.status));
+}
+function showLogin(){
+  $("#app").hidden=true; $("#login").hidden=false;
+  $("#lEmail").value=store.get("visitorEmail")||""; $("#lCode").value=""; $("#lErr").textContent="";
+}
+async function enterApp(){
+  $("#login").hidden=true; $("#app").hidden=false;
+  if(!ALL.length)ALL=await loadData();
+  buildFilterUI(); applyFilters();
+}
+$("#lContact").innerHTML=`Code nathi? ${esc(CONFIG.BROKER_NAME)} ne <a href="tel:+${esc(CONFIG.BROKER_PHONE)}">call</a> ke <a href="https://wa.me/${esc(CONFIG.BROKER_PHONE)}" target="_blank" rel="noopener">WhatsApp</a> karo.`;
+$("#loginForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const em=$("#lEmail").value.trim(), code=$("#lCode").value.trim();
+  if(!/^\S+@\S+\.\S+$/.test(em)){$("#lErr").textContent="Sachi email id lakho";return}
+  if(!code){$("#lErr").textContent="Code lakho";return}
+  if(location.protocol==="file:"){$("#lErr").textContent="index.html ne seedhi na kholo. Netlify (ke koi hosting) ni link thi kholo.";return}
+  $("#lErr").textContent="Check thay 6e..."; $("#lBtn").disabled=true;
+  ACCESS=await loadAccess();
+  $("#lBtn").disabled=false;
+  if(!ACCESS.length){$("#lErr").textContent="Access list (access.csv) load nathi thai. File index.html sathe upload thayeli 6e? Pachhi try karo.";return}
+  if(matchAccess(em,code)){
+    store.set(STORE_KEY,JSON.stringify({email:em,code})); store.set("visitorEmail",em);
+    $("#lErr").textContent=""; enterApp();
+  }else $("#lErr").textContent="Email ke code khotu 6e.";
+});
+$("#logoutBtn").onclick=()=>{store.set(STORE_KEY,"");closeSheets();showLogin()};
+
+function embedFor(u){
+  let m=u.match(/(?:youtube\.com\/watch\?(?:.*&)?v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/shorts\/)([\w-]{6,})/);
+  if(m)return {type:"iframe",src:"https://www.youtube.com/embed/"+m[1]};
+  m=u.match(/drive\.google\.com\/file\/d\/([\w-]+)/);
+  if(m)return {type:"iframe",src:"https://drive.google.com/file/d/"+m[1]+"/preview"};
+  return {type:"video",src:u};
+}
+function showPlayer(f){
+  const box=$("#vPlayer"); box.innerHTML="";
+  if(!isHttp(f.video)){box.innerHTML='<p class="note">Aa flat nu video haju available nathi.</p>';return}
+  const e=embedFor(f.video); let el;
+  if(e.type==="iframe"){
+    el=document.createElement("iframe"); el.allow="autoplay; fullscreen"; el.allowFullscreen=true;
+    el.style.cssText="width:100%;aspect-ratio:16/9;border:0;border-radius:14px";
+  }else{
+    el=document.createElement("video"); el.controls=true; el.playsInline=true; el.preload="metadata";
+    el.style.cssText="width:100%;border-radius:14px;background:#000;max-height:60dvh";
+  }
+  el.src=e.src; box.appendChild(el);
+  const a=document.createElement("a"); a.href=f.video; a.target="_blank"; a.rel="noopener";
+  a.className="btn ghost"; a.style.marginTop="10px"; a.textContent="Navi tab ma kholo"; box.appendChild(a);
+}
+$("#videoBtn").onclick=()=>{
+  if(idx>=deck.length)return;
+  const f=deck[idx];
+  $("#videoFlat").innerHTML=`<b>${esc(f.name)}</b> • ${esc(f.area)}`;
+  showPlayer(f); openSheet("#videoSheet");
+};
+
+$("#skipBtn").onclick=()=>swipe("left");
+$("#saveBtn").onclick=()=>swipe("right");
+
+/* init */
+(async function(){
+  $("#savedCount").textContent=saved.size;
+  ACCESS=await loadAccess();
+  let c={}; try{c=JSON.parse(store.get(STORE_KEY)||"{}")}catch(e){}
+  if(c.email&&c.code&&matchAccess(c.email,c.code))await enterApp(); else showLogin();
+})();
+</script>
+</body>
+</html>
